@@ -51,7 +51,7 @@ export default function StepResumen({
     }
   });
 
-  const listaHorariosDisponibles = horariosFiltradosPorModalidad.map(h => h.Horario || h.horario || h.Texto || Object.values(h)[3]);
+  const listaHorariosDisponibles = horariosFiltradosPorModalidad.map(h => h.Horario || h.horario || h.Texto || Object.values(h)[4]);
   return (
     <section className="step-container fade-in">
       <div 
