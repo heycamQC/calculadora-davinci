@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import './ResumenCupos2027.css';
-import { useHorarios } from '../hooks/useHorarios';
+import { crearUrlWidget } from '../services/cuposService';
+import { clave, horarioDisponible } from '../utils/filtrosCupos';
 
 import { normalizar } from './temaIdioma';
 
-const claveModalidad = valor => {
-  const clave = normalizar(valor).replace(/[\s-]/g, '');
-  if (clave.includes('semiintensivo')) return 'semiintensivo';
-  if (clave.includes('intensivo')) return 'intensivo';
-  if (clave.includes('estandar')) return 'estandar';
-  return '';
-};
 const bs = valor => Number(valor).toLocaleString('es-BO');
 
 // Separar las horas sin alterar el valor original enviado a WhatsApp.
@@ -25,43 +19,16 @@ const separarHorario = valor => {
 };
 
 export default function StepResumen({ dataIdioma, dataModalidad, selections,
-  cotizacion, isWhatsAppReady, onSelectHorario, onEnviarWhatsApp }) {
+  cotizacion, isWhatsAppReady, cupos, listaHorarios, onSelectHorario, onEnviarWhatsApp }) {
   const [showCupos, setShowCupos] = useState(false);
-  const { horarios, cargando, error } = useHorarios();
+  const { cargando, error } = cupos;
   if (!dataIdioma || !dataModalidad || !selections.plan || !cotizacion) return null;
   const c = cotizacion;
   const idiomaKey = dataIdioma.id || normalizar(dataIdioma.nombre);
-  const getPlanKey = () => {
-    if (selections.modalidad && typeof selections.modalidad === 'object' && selections.modalidad.key) {
-      return claveModalidad(selections.modalidad.key);
-    }
-    if (selections.modalidad) {
-      return claveModalidad(selections.modalidad);
-    }
-    return claveModalidad(dataModalidad.nombre);
-  };
-  const planKey = getPlanKey();
-  const cuposUrl = `https://disponibilidad-cupos.vercel.app/?idioma=${encodeURIComponent(dataIdioma.nombre)}&plan=${encodeURIComponent(planKey)}`;
-  // La hoja histórica no distingue formatos: no atribuirlos a un grupo.
-  const lista = horarios.filter(h =>
-    normalizar(h.Idioma) === normalizar(dataIdioma.nombre) &&
-    normalizar(h.Estado) === 'activo' &&
-    claveModalidad(h.Modalidad) === planKey
-  ).map(h => {
-    const horario = String(h['Días y Horas'] || h.Horario || h.horario || h.Texto || '').trim();
-    const grupo = String(h.Grupo || '').trim();
-    const cap = Number(h['Capacidad Máxima']);
-    const ocupados = Number(h['Cupos Ocupados']);
-    const valido = String(h['Capacidad Máxima'] ?? '').trim() !== '' &&
-      String(h['Cupos Ocupados'] ?? '').trim() !== '' &&
-      Number.isInteger(cap) && Number.isInteger(ocupados) && cap >= 0 && ocupados >= 0 && ocupados <= cap;
-    return {
-      horario, grupo, libres: valido ? cap - ocupados : null,
-      valor: grupo ? `Grupo ${grupo} · ${horario}` : horario
-    };
-  }).filter(h => h.horario);
-  const seleccionValida = !cargando && !error && lista.some(h =>
-    h.valor === selections.horario && h.libres !== null && h.libres > 0);
+  const planKey = clave(selections.modalidad?.key || dataModalidad.nombre);
+  const cuposUrl = crearUrlWidget(dataIdioma.nombre, planKey, selections.formato);
+  const lista = listaHorarios;
+  const seleccionValida = !cargando && !error && horarioDisponible(lista, selections.horario);
   const listo = isWhatsAppReady && seleccionValida;
   const enlaceSeguro = valor => {
     try { const u = new URL(String(valor || '').trim()); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; }
@@ -110,13 +77,13 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
             <h3 className="rc27-options-title">Selecciona tu horario</h3>
             {cargando ? <p role="status">Cargando horarios…</p> : error ? <p role="status">No se pudieron cargar los horarios. Intenta nuevamente.</p> : lista.length ? (
               <>
-                <p className="rc27-schedule-note">Elige tu horario de interés. Confirma el formato y la gestión con admisiones.</p>
+                <p className="rc27-schedule-note">Elige un horario con disponibilidad para tu formato y modalidad.</p>
                 <div className="rc27-horarios-list">
                   {lista.map((h, i) => {
                     const seleccionado = selections.horario === h.valor && h.libres > 0;
                     const { horas, dias } = separarHorario(h.horario);
                     return <button key={`${h.valor}-${i}`} type="button"
-                      disabled={h.libres === null || h.libres === 0}
+                      disabled={!horarioDisponible(lista, h.valor)}
                       aria-pressed={seleccionado}
                       className={`rc27-horario ${seleccionado ? 'rc27-horario-selected' : ''}`}
                       onClick={() => onSelectHorario(h.valor)}>
@@ -129,10 +96,10 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
                   })}
                 </div>
               </>
-            ) : <p role="status">No hay horarios publicados para esta modalidad.</p>}
+            ) : <p role="status">No hay horarios publicados para esta modalidad y formato.</p>}
             {seleccionValida && <button type="button" className="rc27-clear" onClick={() => onSelectHorario('')}>Quitar selección</button>}
           </div>
-          {['estandar', 'intensivo'].includes(planKey) && <div className="rc27-cupos">
+          {cuposUrl && <div className="rc27-cupos">
             <button type="button" className="rc27-cupos-button" aria-expanded={showCupos} onClick={() => setShowCupos(v => !v)}>
               <span>Consultar disponibilidad de cupos</span><span aria-hidden="true">{showCupos ? '▲' : '▼'}</span>
             </button>

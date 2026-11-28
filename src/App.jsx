@@ -23,6 +23,8 @@ function App() {
     calcularCotizacion,
     cotizacion,
     isWhatsAppReady,
+    cupos,
+    listaHorarios,
     handleSelectIdioma,
     handleSelectModalidad,
     handleSelectFormato,
@@ -107,6 +109,8 @@ function App() {
             selections={selections}
             cotizacion={cotizacion}
             isWhatsAppReady={isWhatsAppReady}
+            cupos={cupos}
+            listaHorarios={listaHorarios}
             onSelectHorario={handleSelectHorario}
             onEnviarWhatsApp={enviarWhatsApp}
           />

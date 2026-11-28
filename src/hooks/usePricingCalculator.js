@@ -1,5 +1,7 @@
 // Gestión de selecciones, cotización y contacto comercial.
 import { useState, useEffect, useRef } from 'react';
+import { useHorarios } from './useHorarios';
+import { listarHorarios, horarioDisponible } from '../utils/filtrosCupos';
 import { fetchPricingData } from '../services/sheetsService';
 
 const PASO_FINAL = 4;
@@ -96,6 +98,9 @@ export function usePricingCalculator() {
   const formatoValido = Boolean(dataModalidad?.formatos.includes(selections.formato));
   const calcularCotizacion = plan => crearCotizacion(plan, dataIdioma, dataModalidad, selections.formato);
   const cotizacion = calcularCotizacion(selections.plan);
+  const cupos = useHorarios(step === PASO_FINAL);
+  const listaHorarios = listarHorarios(cupos.horarios, dataIdioma?.nombre, selections.modalidad?.key, selections.formato);
+  const seleccionValida = !cupos.cargando && !cupos.error && horarioDisponible(listaHorarios, selections.horario);
 
   // Mantener la transición visual de 250 ms, cancelándola si el usuario navega.
   function avanzar(destino) {
@@ -125,7 +130,7 @@ export function usePricingCalculator() {
     avanzar(4);
   }
   function handleSelectHorario(horario) {
-    if (step === PASO_FINAL) setSelections(prev => ({ ...prev, horario: texto(horario) }));
+    if (step === PASO_FINAL && (!texto(horario) || (!cupos.cargando && !cupos.error && horarioDisponible(listaHorarios, texto(horario))))) setSelections(prev => ({ ...prev, horario: texto(horario) }));
   }
   function isNextDisabled() {
     return ![Boolean(dataIdioma), Boolean(dataModalidad), formatoValido, Boolean(cotizacion), false][step];
@@ -149,8 +154,8 @@ export function usePricingCalculator() {
     setStep(step - 1);
   }
 
-  // StepResumen también verifica los cupos reales antes de invocar esta acción.
-  const isWhatsAppReady = Boolean(step === PASO_FINAL && cotizacion && formatoValido && texto(selections.horario));
+  // La disponibilidad se valida también en la acción de envío.
+  const isWhatsAppReady = Boolean(step === PASO_FINAL && cotizacion && formatoValido && seleccionValida);
   function enviarWhatsApp() {
     if (!isWhatsAppReady) return;
     const telefono = texto(import.meta.env.VITE_WHATSAPP_PHONE) || '59169782201';
@@ -163,7 +168,7 @@ export function usePricingCalculator() {
   }
 
   return { pricingData, isLoading, error, step, selections, dataIdioma, dataModalidad,
-    calcularCotizacion, cotizacion, isWhatsAppReady, handleSelectIdioma, handleSelectModalidad,
+    calcularCotizacion, cotizacion, isWhatsAppReady, cupos, listaHorarios, handleSelectIdioma, handleSelectModalidad,
     handleSelectFormato, handleSelectPlan, handleSelectHorario, handleNext, handlePrev,
     isNextDisabled, enviarWhatsApp };
 }
