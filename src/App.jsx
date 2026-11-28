@@ -8,6 +8,8 @@ import StepPlan from './components/StepPlan';
 import StepResumen from './components/StepResumen';
 import WizardFooter from './components/WizardFooter';
 import './App.css';
+import './components/Davinci2027.css';
+import { temaIdioma } from './components/temaIdioma';
 
 function App() {
   const {
@@ -18,7 +20,11 @@ function App() {
     selections,
     dataIdioma,
     dataModalidad,
+    calcularCotizacion,
+    cotizacion,
     isWhatsAppReady,
+    cupos,
+    listaHorarios,
     handleSelectIdioma,
     handleSelectModalidad,
     handleSelectFormato,
@@ -54,8 +60,11 @@ function App() {
 
   return (
     <div className="app-wrapper">
-      <main className="wizard-card">
-        <WizardHeader />
+      <main
+        className={`wizard-card dv27-wizard ${step === 0 ? 'dv27-neutral' : ''}`}
+        style={temaIdioma(step === 0 ? null : dataIdioma)}
+      >
+        <WizardHeader step={step} />
 
         {step === 0 && (
           <StepIdioma 
@@ -88,6 +97,7 @@ function App() {
             dataIdioma={dataIdioma} 
             selectedFormato={selections.formato}
             selectedPlan={selections.plan} 
+            calcularCotizacion={calcularCotizacion}
             onSelectPlan={handleSelectPlan}
           />
         )}
@@ -97,7 +107,10 @@ function App() {
             dataIdioma={dataIdioma}
             dataModalidad={dataModalidad}
             selections={selections}
+            cotizacion={cotizacion}
             isWhatsAppReady={isWhatsAppReady}
+            cupos={cupos}
+            listaHorarios={listaHorarios}
             onSelectHorario={handleSelectHorario}
             onEnviarWhatsApp={enviarWhatsApp}
           />
