@@ -1,31 +1,20 @@
-// src/components/StepIdioma.jsx
+import { temaIdioma, normalizar } from './temaIdioma';
+
 export default function StepIdioma({ data, selectedIdioma, onSelectIdioma }) {
   if (!data) return null;
-
-  return (
-    <section className="step-container fade-in">
-      <h2>IDIOMA</h2>
-      <p className="step-subtitle">Selecciona un idioma para comenzar:</p>
-      
-      <div className="grid-idiomas">
-        {Object.entries(data).map(([keyId, idioma]) => {
-          const isSelected = selectedIdioma === idioma.nombre;
-          const cleanName = (idioma.id || keyId)
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, ""); 
-          return (
-            <button
-              key={keyId}
-              type="button"
-              className={`option-btn btn-idioma-img ${isSelected ? 'is-selected' : ''}`}
-              style={{ backgroundImage: `url('/images/${cleanName}.jpeg')` }}
-              onClick={() => onSelectIdioma(idioma.nombre)}
-            >
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+  return <section className="dv27-screen">
+    <div className="dv27-banner"><p>ELIGE TU PROGRAMA</p><h2>¿Qué idioma quieres estudiar?</h2></div>
+    <div className="dv27-language-grid">
+      {Object.entries(data).map(([key, idioma]) => {
+        const seleccionado = selectedIdioma === idioma.nombre;
+        const id = normalizar(idioma.id || key);
+        return <button key={key} type="button" className="dv27-language dv27-language-image"
+          style={temaIdioma(idioma)} aria-label={idioma.nombre} aria-pressed={seleccionado}
+          onClick={() => onSelectIdioma(idioma.nombre)}>
+          <img src={`/images/${id}.jpeg`} alt={idioma.nombre} />
+          {seleccionado && <span className="dv27-language-check" aria-hidden="true">✓</span>}
+        </button>;
+      })}
+    </div>
+  </section>;
 }

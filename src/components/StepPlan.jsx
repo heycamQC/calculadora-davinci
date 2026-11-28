@@ -1,52 +1,41 @@
-// src/components/StepPlan.jsx
-export default function StepPlan({ dataIdioma ,dataModalidad, selectedFormato, selectedPlan, onSelectPlan }) {
-  if (!dataModalidad) return null;
 
-  const planesFiltrados = dataModalidad.planes.filter(plan => {
-    if (!plan.formatosAplica) return true;
-    const formatoUser = selectedFormato.toLowerCase().trim();
-    const formatosRow = plan.formatosAplica.toLowerCase();
-    
-    if (formatoUser.includes('presencial') && formatosRow.includes('presencial')) return true;
-    if (formatoUser.includes('virtual') && formatosRow.includes('virtual')) return true;
-    if (formatoUser.includes('híbrido') && formatosRow.includes('hibrido')) return true;
 
-    return formatosRow.includes(formatoUser);
-  });
-
+export default function StepPlan({ dataIdioma, dataModalidad, selectedFormato,
+  selectedPlan, onSelectPlan, calcularCotizacion }) {
+  if (!dataIdioma || !dataModalidad) return null;
+  const formato = String(selectedFormato || '').trim().toLowerCase();
+  const planes = dataModalidad.planes.filter(p =>
+    ['mensual', 'anticipado'].includes(p.id) && formato &&
+    (p.formatosAplica || '').split(',').some(f => f.trim().toLowerCase() === formato));
   return (
-    <section className="step-container fade-in">
-      <div 
-        className="banner-orange"
-        style={{ backgroundColor: dataIdioma.colorTema || '#e8702a' }}
-      >
-        <h2>PLAN DE PAGO</h2>
-        <span>Elige tu plan ({selectedFormato})</span>
+    <section className="dv27-screen dv27-step">
+      <div className="dv27-banner">
+        <p>{dataIdioma.nombre.toUpperCase()} · PLAN DE PAGO</p><h2>¿Cómo prefieres pagar?</h2>
       </div>
-      <div className="grid-1-col">
-        {planesFiltrados.map((plan) => {
-          const estaEnPromo = plan.enPromocion === true || plan.enPromocion === 'TRUE' || plan.enPromocion === 'true';
-
+      <div className="dv27-plans">
+        {planes.map(plan => {
+          const c = calcularCotizacion(plan);
+          if (!c) return null;
+          const seleccionado = selectedPlan?.id === plan.id && selectedPlan?.nombre === plan.nombre;
+          const completo = plan.id === 'anticipado';
+          const meses = parseInt(dataModalidad.duracion, 10);
+          const duracion = Number.isFinite(meses) ? ` durante ${meses} meses` : ' durante el primer nivel';
+          const nombre = c.nombrePlan || (completo ? 'Pago anticipado' : 'Plan mensual');
           return (
-            <button
-              key={plan.id + plan.nombre}
-              type="button"
-              className={`option-btn btn-large ${selectedPlan?.id === plan.id && selectedPlan?.nombre === plan.nombre ? 'is-selected' : ''}`}
-              onClick={() => onSelectPlan(plan)}
-            >
-              <strong className="btn-title">{plan.nombre}</strong>
-              
-
-              {estaEnPromo && plan.etiquetaPromo && (
-                <span className="btn-desc" style={{ color: '#d52b1e', fontWeight: 'bold', marginTop: '4px' }}>
-                  🔥 {plan.etiquetaPromo}
-                </span>
-              )}
-              
-              {plan.descripcion && <span className="btn-desc" style={{ marginTop: '4px' }}>{plan.descripcion}</span>}
+            <button key={plan.id} type="button" aria-pressed={seleccionado}
+              className={`dv27-plan ${seleccionado ? 'dv27-selected' : ''}`} onClick={() => onSelectPlan(plan)}>
+              <span className="dv27-plan-head">
+                <span className="dv27-icon" aria-hidden="true">{completo ? '▤' : '▦'}</span>
+                <span className="dv27-plan-name">{nombre}<small>{completo ? 'Pago anticipado' : 'Pagos mes a mes'}</small></span>
+                <span className="dv27-radio" aria-hidden="true">{seleccionado ? '✓' : ''}</span>
+              </span>
+              <span className="dv27-description">{completo ? (Number.isFinite(meses) ? `Un solo pago por los ${meses} meses del primer nivel.` : 'Un solo pago por el primer nivel.') : `Realiza tus pagos mes a mes${duracion}.`}</span>
+              {c.esPromo && c.etiquetaPromo && <span className="dv27-benefit"><b>{c.etiquetaPromo.replace(/^[-−]/, '')} de descuento</b><small>{c.motivoDescuento || 'Beneficio aplicado'}</small></span>}
             </button>
           );
         })}
+        {!planes.length && <p className="dv27-muted">No hay planes disponibles para este formato.</p>}
+        <p className="dv27-info">Consulta los precios y el detalle de tu pago en el siguiente paso.</p>
       </div>
     </section>
   );

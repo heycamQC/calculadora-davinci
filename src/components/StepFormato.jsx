@@ -1,38 +1,10 @@
-// src/components/StepFormato.jsx
-export default function StepFormato({dataIdioma, dataModalidad, selectedFormato, onSelectFormato, onAutoNext }) {
+export default function StepFormato({dataIdioma,dataModalidad,selectedFormato,onSelectFormato}) {
   if (!dataModalidad) return null;
-
-  const handleSelect = (formato) => {
-    onSelectFormato(formato);
-    setTimeout(() => {
-      if (onAutoNext) onAutoNext();
-    }, 300);
-  };
-
-  return (
-    <section className="step-container fade-in">
-      <div className="banner-orange"
-        style={{ backgroundColor: dataIdioma.colorTema || '#e8702a' }}>
-        <h2>FORMATO DE CLASES</h2>
-        <span>¿Cómo prefieres asistir?</span>
-      </div>
-
-      <div className="grid-formato">
-        {dataModalidad.formatos.map((formato) => {
-          const isSelected = selectedFormato === formato;
-
-          return (
-            <button
-              key={formato}
-              type="button"
-              className={`option-btn ${isSelected ? 'is-selected' : ''}`}
-              onClick={() => handleSelect(formato)}
-            >
-              <strong className="btn-title">{formato}</strong>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+  return <section className="dv27-screen">
+    <div className="dv27-banner"><p>{dataIdioma.nombre.toUpperCase()} · {dataModalidad.nombre}</p><h2>¿Cómo prefieres asistir?</h2></div>
+    <div className="dv27-plans">{dataModalidad.formatos.map(f=>{
+      const sel=selectedFormato===f;
+      return <button key={f} type="button" aria-pressed={sel} className={`dv27-plan ${sel?'dv27-selected':''}`} onClick={()=>onSelectFormato(f)}><span className="dv27-plan-head"><span className="dv27-plan-name">{f}<small>{f.toLowerCase()==='virtual'?'Clases exclusivamente en línea':'Clases en el formato disponible del instituto'}</small></span><span className="dv27-radio" aria-hidden="true">{sel?'✓':''}</span></span></button>;
+    })}</div>
+  </section>;
 }

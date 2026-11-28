@@ -1,0 +1,96 @@
+/* Resumen 2027. Clases rc27 exclusivas; tema heredado de App.jsx. */
+.rc27-summary {
+  --rc-ink: #202635;
+  --rc-muted: #50596a;
+  --rc-line: #dce1e7;
+  --rc-accent: var(--dv-accent, #626b78);
+  --rc-tint: var(--dv-tint, #f2f3f5);
+  --rc-tint: color-mix(in srgb, var(--rc-accent) 8%, white);
+  display: grid;
+  gap: 14px;
+  padding: 17px 16px;
+  text-align: left;
+  color: var(--rc-ink);
+  min-width: 0;
+}
+.rc27-summary :is(h3, h4, p) { margin: 0; }
+.rc27-summary :is(button, a) { font: inherit; box-sizing: border-box; }
+.rc27-summary :is(button, a):focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 3px; }
+.rc27-summary-heading h3 { font-size: 1.05rem; font-weight: 700; }
+.rc27-summary-heading p { margin-top: 4px; font-size: .8rem; color: var(--rc-muted); }
+
+/* 1. Pago inicial y desglose */
+.rc27-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 12px;
+  border: 1px solid var(--rc-line);
+  border-radius: 14px;
+  background: var(--rc-tint);
+  text-align: center;
+}
+.rc27-total span { font-size: .85rem; font-weight: 600; }
+.rc27-total strong { color: var(--rc-ink); font-size: clamp(1.8rem, 8vw, 2.3rem); line-height: 1.15; font-weight: 800; }
+.rc27-total small { color: var(--rc-muted); font-size: .75rem; }
+.rc27-detail { background: #fff; border: 1px solid var(--rc-line); border-radius: 13px; padding: 14px; }
+.rc27-detail h4 { font-size: .9rem; font-weight: 700; margin-bottom: 5px; }
+.rc27-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px 0; font-size: .83rem; line-height: 1.5; }
+.rc27-row + .rc27-row { border-top: 1px solid #e8ebef; }
+.rc27-row > span { min-width: 0; }
+.rc27-row b { white-space: nowrap; font-weight: 700; }
+.rc27-row small { display: block; font-size: .73rem; color: var(--rc-muted); margin-top: 3px; }
+.rc27-course-amount { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.rc27-row .rc27-inline-discount { color: #246b3b; font-weight: 700; }
+.rc27-benefit-line { color: #246b3b; font-size: .75rem; line-height: 1.5; }
+.rc27-next { font-size: .78rem; line-height: 1.5; color: var(--rc-muted); }
+
+/* 2. Horarios: horas primero; cupos solo en el widget */
+.rc27-schedule-panel { background: var(--rc-tint); border: 1px solid var(--rc-line); border-radius: 13px; padding: 12px; display: grid; gap: 12px; min-width: 0; }
+.rc27-schedule { display: grid; gap: 8px; min-width: 0; }
+.rc27-options-title, .rc27-extras h3 { font-size: .95rem; font-weight: 700; color: var(--rc-ink); }
+.rc27-schedule p { font-size: .75rem; color: var(--rc-muted); line-height: 1.5; }
+.rc27-horarios-list { display: grid; gap: 8px; }
+.rc27-summary .rc27-horario {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 12px; border: 1px solid var(--rc-line); border-radius: 10px;
+  background: #fff; color: var(--rc-ink); text-align: left; cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.rc27-summary .rc27-horario:hover:not(:disabled) { border-color: var(--rc-accent); }
+.rc27-summary .rc27-horario.rc27-horario-selected {
+  background: var(--rc-tint);
+  background: color-mix(in srgb, var(--rc-accent) 15%, white);
+  border-color: var(--rc-accent);
+  box-shadow: inset 0 0 0 1px var(--rc-accent);
+}
+.rc27-summary .rc27-horario:disabled { background: #f1f2f4; opacity: .7; cursor: not-allowed; }
+.rc27-horario-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rc27-horario-text b, .rc27-horario-text small { display: block; }
+.rc27-horario-text b { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+.rc27-horario-text small { margin-top: 3px; font-size: .75rem; color: var(--rc-muted); line-height: 1.45; }
+.rc27-radio { display: grid; place-items: center; flex: 0 0 20px; height: 20px; border: 1.5px solid #9ba6b5; border-radius: 50%; font-size: .75rem; }
+.rc27-horario-selected .rc27-radio { background: var(--rc-accent); border-color: var(--rc-accent); color: var(--dv-on-accent, #fff); }
+.rc27-summary .rc27-clear { justify-self: start; padding: 0; border: 0; background: transparent; color: var(--rc-muted); font-size: .75rem; text-decoration: underline; cursor: pointer; }
+
+/* 3. Widget: sin escala heredada */
+.rc27-summary .rc27-cupos-button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--rc-line); border-radius: 10px; background: #fff; color: var(--rc-ink); font-size: .78rem; font-weight: 600; text-align: left; cursor: pointer; }
+.rc27-cupos-frame { margin-top: 8px; width: 100%; height: 420px; border: 1px solid var(--rc-line); border-radius: 10px; overflow: hidden; }
+.rc27-cupos-frame iframe { display: block; width: 100%; height: 100%; border: 0; transform: none; position: static; }
+
+/* 4. Enlaces informativos y contacto */
+.rc27-extras { display: grid; gap: 8px; }
+.rc27-summary .rc27-extra { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 11px; text-decoration: none; border: 1px solid var(--rc-line); border-radius: 11px; background: #fff; color: var(--rc-ink); }
+.rc27-extra:hover { background: #f5f6f8; border-color: #aeb6c0; }
+.rc27-extra-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 9px; background: #fff0e4; color: #a94b17; font-size: 1.3rem; }
+.rc27-pagos .rc27-extra-icon { background: #e9edf3; color: #36455b; }
+.rc27-extra-copy { flex: 1; min-width: 0; }
+.rc27-extra-copy strong, .rc27-extra-copy small { display: block; }
+.rc27-extra-copy strong { font-size: .85rem; }
+.rc27-extra-copy small { font-size: .72rem; line-height: 1.45; color: var(--rc-muted); margin-top: 3px; }
+.rc27-summary .rc27-whatsapp { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px; border: 0; border-radius: 11px; font-size: .85rem; font-weight: 700; line-height: 1.4; text-align: center; background: #25d366; color: #14291b; cursor: pointer; }
+.rc27-summary .rc27-whatsapp:hover:not(:disabled) { background: #1fc45c; }
+.rc27-summary .rc27-whatsapp:disabled { background: #e9edf1; color: #626b78; cursor: not-allowed; }
+.rc27-info { font-size: .72rem; color: var(--rc-muted); line-height: 1.5; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .rc27-summary * { transition: none; } }

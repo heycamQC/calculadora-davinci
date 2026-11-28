@@ -98,6 +98,7 @@ export function usePricingCalculator() {
         if (step === 2) reset.modalidad = null;
         if (step === 3) reset.formato = null;
         if (step === 4) reset.plan = null;
+        reset.horario = '';
         return reset;
       });
       setStep((prev) => prev - 1);
@@ -116,69 +117,59 @@ export function usePricingCalculator() {
   const dataIdioma = selections.idioma ? pricingData?.[selections.idioma] : null;
   const modalKey = selections.modalidad?.key || selections.modalidad;
   const dataModalidad = dataIdioma?.modalidades?.[modalKey];
-  const isWhatsAppReady = selections.horario !== '';
+  const calcularCotizacion = (plan) => {
+    if (!plan || !dataIdioma || !dataModalidad || !['mensual', 'anticipado'].includes(plan.id)) return null;
+    const esPromo = plan.enPromocion === true;
+    const esAnticipado = plan.id === 'anticipado';
+    const esPagoCompleto = esAnticipado;
+    const meses = parseInt(dataModalidad?.duracion, 10);
+    const periodo = {3: 'trimestre', 4: 'cuatrimestre', 6: 'semestre'}[meses] || 'nivel';
+    const nombrePlan = esAnticipado
+      ? ({3: 'Pago trimestral', 4: 'Pago cuatrimestral', 6: 'Pago semestral'}[meses] || (meses > 0 ? `Pago anticipado de ${meses} meses` : 'Pago anticipado'))
+      : 'Plan mensual';
+    const derechosAcademicos = Number(dataIdioma.matricula) || 0;
+    const precioRegular = Number(plan.cuotaMontoRegular) || 0;
+    const precioFinal = esPromo ? Number(plan.cuotaMontoPromo) : precioRegular;
+    const totalCuotas = esPagoCompleto ? 1 : Number(plan.cuotasCantidad) || 1;
+    const cuotasRestantes = totalCuotas - 1;
+    const pagoInicial = derechosAcademicos + precioFinal;
+    return { esPromo, esAnticipado, esPagoCompleto, meses, periodo, nombrePlan, derechosAcademicos,
+      precioRegular, precioFinal, totalCuotas, cuotasRestantes, pagoInicial,
+      etiquetaPromo: plan.etiquetaPromo || '', motivoDescuento: plan.motivoDescuento || '' };
+  };
+
+  const cotizacion = calcularCotizacion(selections.plan);
+  const isWhatsAppReady = Boolean(
+      cotizacion &&
+      Number.isFinite(cotizacion.pagoInicial) &&
+      dataIdioma &&
+      dataModalidad &&
+      selections.formato &&
+      selections.horario?.trim()
+    );
 
   const enviarWhatsApp = () => {
+    if (!isWhatsAppReady) return;
     const telefono = "59169782201";
-    const plan = selections.plan;
-
-    const esPromo =
-      plan.enPromocion === true ||
-      plan.enPromocion === 'TRUE' ||
-      plan.enPromocion === 'true';
-    const esPorHora = plan.esPorHora === 'TRUE' || plan.esPorHora === true;
-
-    const primeraCuota = esPromo
-      ? Number(plan.primeraCuotaPromo || 0)
-      : Number(plan.primeraCuotaRegular || (dataIdioma.matricula + plan.cuotaMontoRegular));
-
-    const cuotaMensual = esPromo
-      ? Number(plan.cuotaMontoPromo || 0)
-      : Number(plan.cuotaMontoRegular || 0);
-
-    const totalCuotas = Number(plan.cuotasCantidad || 1);
-    const cuotasRestantes = totalCuotas - 1;
-
-    const horarioDisplay =
-      modalKey === 'onetoone'
-        ? `A coordinar (Rangos: ${dataModalidad?.horarios.join(" | ")})`
-        : selections.horario;
-
-    let desgloseInversion ;
-
-    if (esPorHora) {
-      desgloseInversion = `*DESGLOSE DE INVERSIÓN${esPromo ? ` (${plan.etiquetaPromo})` : ''}:*
-- 1ª Cuota (Matrícula + 1 Hora base): Bs. ${primeraCuota}
-
-*TOTAL PARA EMPEZAR HOY:* Bs. ${primeraCuota}`;
-    } else if (esPromo) {
-      desgloseInversion = `*DESGLOSE DE INVERSIÓN (${plan.etiquetaPromo}):*
-- 1ª Cuota (Inscripción + 1er Mes): Bs. ${primeraCuota}
-${cuotasRestantes > 0 ? `- Siguientes ${cuotasRestantes} cuotas: Bs. ${cuotaMensual} / mes` : ''}
-
-*TOTAL PARA EMPEZAR HOY:* Bs. ${primeraCuota}`;
-    } else {
-      desgloseInversion = `*DESGLOSE DE INVERSIÓN (REGULAR):*
-- 1ª Cuota (Inscripción + 1er Mes): Bs. ${primeraCuota}
-${cuotasRestantes > 0 ? `- Siguientes ${cuotasRestantes} cuotas: Bs. ${cuotaMensual} / mes` : ''}
-
-*TOTAL PARA EMPEZAR HOY:* Bs. ${primeraCuota}`;
-    }
-
-    const mensaje = `¡Hola! Quiero cotizar mi inscripción en Da Vinci Educativo:
-
-*IDIOMA:* ${dataIdioma?.nombre}
-*MODALIDAD:* ${dataModalidad?.nombre}
-*FORMATO:* ${selections.formato}
-*PLAN:* ${plan?.nombre}
-*HORARIO:* ${horarioDisplay}
-
-${desgloseInversion}`;
-
-    window.open(
-      `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`,
-      '_blank'
-    );
+    const c = cotizacion;
+    const lineas = [
+      '¡Hola! Quiero cotizar mi inscripción en Da Vinci Educativo:',
+      '',
+      `*IDIOMA:* ${dataIdioma.nombre}`,
+      `*MODALIDAD:* ${dataModalidad.nombre}`,
+      `*FORMATO:* ${selections.formato}`,
+      `*PLAN:* ${c.nombrePlan}`,
+      `*DURACIÓN:* ${dataModalidad.duracion}`,
+      `*HORARIO:* ${selections.horario || 'Por coordinar con un asesor'}`,
+      '', '*DESGLOSE DE INVERSIÓN:*',
+      ...(c.esPromo ? [`*BENEFICIO:* ${c.etiquetaPromo} - ${c.motivoDescuento}`] : []),
+      `- Derechos académicos (pago único): Bs. ${c.derechosAcademicos}`,
+      `- ${c.esPagoCompleto ? 'Pago del nivel completo' : 'Primera mensualidad'}: Bs. ${c.precioFinal}`,
+      ...(c.cuotasRestantes > 0 ? [`- Siguientes ${c.cuotasRestantes} mensualidades: Bs. ${c.precioFinal} / mes`] : []),
+      '', `*TOTAL PARA COMENZAR:* Bs. ${c.pagoInicial}`,
+      ...(c.esPagoCompleto && c.meses > 0 ? [`Incluye los ${c.meses} meses de formación.`] : [])
+    ];
+    window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank');
   };
 
   return {
@@ -189,6 +180,8 @@ ${desgloseInversion}`;
     selections,
     dataIdioma,
     dataModalidad,
+    calcularCotizacion,
+    cotizacion,
     isWhatsAppReady,
     handleSelectIdioma,
     handleSelectModalidad,
