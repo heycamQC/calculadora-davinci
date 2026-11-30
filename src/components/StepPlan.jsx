@@ -1,11 +1,11 @@
-
+import './Davinci2027.css';
 
 export default function StepPlan({ dataIdioma, dataModalidad, selectedFormato,
   selectedPlan, onSelectPlan, calcularCotizacion }) {
   if (!dataIdioma || !dataModalidad) return null;
   const formato = String(selectedFormato || '').trim().toLowerCase();
   const planes = dataModalidad.planes.filter(p =>
-    ['mensual', 'anticipado'].includes(p.id) && formato &&
+    ['mensual', 'anticipado', 'beca_mision'].includes(p.id) && formato &&
     (p.formatosAplica || '').split(',').some(f => f.trim().toLowerCase() === formato));
   return (
     <section className="dv27-screen dv27-step">
@@ -17,19 +17,20 @@ export default function StepPlan({ dataIdioma, dataModalidad, selectedFormato,
           const c = calcularCotizacion(plan);
           if (!c) return null;
           const seleccionado = selectedPlan?.id === plan.id && selectedPlan?.nombre === plan.nombre;
-          const completo = plan.id === 'anticipado';
-          const meses = parseInt(dataModalidad.duracion, 10);
+          const mision = c.esMision;
+          const completo = c.esPagoCompleto;
+          const meses = c.meses;
           const duracion = Number.isFinite(meses) ? ` durante ${meses} meses` : ' durante el primer nivel';
           const nombre = c.nombrePlan || (completo ? 'Pago anticipado' : 'Plan mensual');
           return (
             <button key={plan.id} type="button" aria-pressed={seleccionado}
               className={`dv27-plan ${seleccionado ? 'dv27-selected' : ''}`} onClick={() => onSelectPlan(plan)}>
               <span className="dv27-plan-head">
-                <span className="dv27-icon" aria-hidden="true">{completo ? '▤' : '▦'}</span>
-                <span className="dv27-plan-name">{nombre}<small>{completo ? 'Pago anticipado' : 'Pagos mes a mes'}</small></span>
+                <span className="dv27-icon" aria-hidden="true">{mision ? '▣' : completo ? '▤' : '▦'}</span>
+                <span className="dv27-plan-name">{nombre}<small>{mision ? `Beca Misión ${c.nivelMeta} · Ruta completa` : completo ? 'Pago anticipado' : 'Pagos mes a mes'}</small></span>
                 <span className="dv27-radio" aria-hidden="true">{seleccionado ? '✓' : ''}</span>
               </span>
-              <span className="dv27-description">{completo ? (Number.isFinite(meses) ? `Un solo pago por los ${meses} meses del primer nivel.` : 'Un solo pago por el primer nivel.') : `Realiza tus pagos mes a mes${duracion}.`}</span>
+              <span className="dv27-description">{mision ? `Un solo pago por toda tu ruta formativa de ${meses} meses.` : completo ? (Number.isFinite(meses) ? `Un solo pago por los ${meses} meses del primer nivel.` : 'Un solo pago por el primer nivel.') : `Realiza tus pagos mes a mes${duracion}.`}</span>
               {c.esPromo && c.etiquetaPromo && <span className="dv27-benefit"><b>{c.etiquetaPromo.replace(/^[-−]/, '')} de descuento</b><small>{c.motivoDescuento || 'Beneficio aplicado'}</small></span>}
             </button>
           );

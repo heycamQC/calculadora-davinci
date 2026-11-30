@@ -56,7 +56,7 @@ export function transformData(rows, headers) {
       const modId = obligatorio(row.modalidad_id, 'modalidad_id');
       const modNombre = obligatorio(row.modalidad_nombre, 'modalidad_nombre');
       const planId = obligatorio(row.plan_id, 'plan_id');
-      if (!['mensual', 'anticipado'].includes(planId)) throw new Error(`Plan activo no admitido: ${planId}`);
+      if (!['mensual', 'anticipado', 'beca_mision'].includes(planId)) throw new Error(`Plan activo no admitido: ${planId}`);
       if (!['estandar', 'semi_intensivo', 'semi-intensivo', 'semiintensivo', 'intensivo'].includes(modId)) throw new Error(`Modalidad no admitida: ${modId}`);
       const duracion = obligatorio(row.duracion, 'duracion');
       const meses = Number.parseInt(duracion, 10);
@@ -68,13 +68,17 @@ export function transformData(rows, headers) {
       if (!formatos.length || formatos.some(f => !['presencial / hibrido', 'virtual'].includes(normalizar(f)))) throw new Error('formatos inválidos');
       if (modId === 'intensivo' && formatos.some(f => normalizar(f) === 'virtual')) throw new Error('Intensivo no admite Virtual');
       const cuotasCantidad = numero(row.cuotas_cantidad, 'cuotas_cantidad', 1);
-      if (!Number.isInteger(cuotasCantidad) || cuotasCantidad !== (planId === 'anticipado' ? 1 : meses)) throw new Error('cuotas_cantidad no coincide con el plan y duración');
+      if (!Number.isInteger(cuotasCantidad) || cuotasCantidad !== (planId === 'mensual' ? meses : 1)) throw new Error('cuotas_cantidad no coincide con el plan y duración');
       const cuotaMontoRegular = numero(row.cuota_monto_regular, 'cuota_monto_regular', 0.01);
       const enPromocion = booleano(row.en_promocion, 'en_promocion');
       const cuotaMontoPromo = enPromocion ? numero(row.cuota_monto_promo, 'cuota_monto_promo', 0.01) : 0;
       if (enPromocion && cuotaMontoPromo > cuotaMontoRegular) throw new Error('La promoción supera el precio regular');
       const etiquetaPromo = enPromocion ? obligatorio(row.etiqueta_promo, 'etiqueta_promo') : '';
       const motivoDescuento = enPromocion ? obligatorio(row.motivo_descuento, 'motivo_descuento') : '';
+      const esMision = planId === 'beca_mision';
+      const nivelMeta = esMision ? obligatorio(row.nivel_meta, 'nivel_meta') : '';
+      const duracionPlanMeses = esMision ? numero(row.duracion_plan_meses, 'duracion_plan_meses', 1) : meses;
+      if (esMision && (!['A2', 'B1', 'B2'].includes(nivelMeta) || !Number.isInteger(duracionPlanMeses) || duracionPlanMeses < meses || modId === 'estandar')) throw new Error('Ruta Beca Misión inválida');
       const planNombre = obligatorio(row.plan_nombre, 'plan_nombre');
       if (idiomasPorId.has(id) && idiomasPorId.get(id) !== nombre) throw new Error('Nombre de idioma contradictorio');
       idiomasPorId.set(id, nombre);
@@ -90,7 +94,7 @@ export function transformData(rows, headers) {
         clavesPlanes.add(clave);
         if (!mod.formatos.some(f => normalizar(f) === normalizar(formato))) mod.formatos.push(formato);
       }
-      mod.planes.push({ id: planId, nombre: planNombre, formatosAplica: formatos.join(', '), enPromocion, etiquetaPromo, motivoDescuento, cuotasCantidad, cuotaMontoRegular, cuotaMontoPromo });
+      mod.planes.push({ id: planId, nombre: planNombre, nivelMeta, duracionPlanMeses, formatosAplica: formatos.join(', '), enPromocion, etiquetaPromo, motivoDescuento, cuotasCantidad, cuotaMontoRegular, cuotaMontoPromo });
     } catch (error) {
       throw new Error(`Fila de datos ${i + 2}: ${error.message}`);
     }

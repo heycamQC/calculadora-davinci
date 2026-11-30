@@ -36,7 +36,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
   const especial = ['coreano', 'japones'].includes(normalizar(idiomaKey));
   const informacion = enlaceSeguro(dataIdioma.urlMasInformacion);
   const planes = enlaceSeguro(dataIdioma.urlPlanesPago);
-  const concepto = c.esPagoCompleto
+  const concepto = c.esMision ? 'Pago de la ruta completa' : c.esPagoCompleto
     ? (!c.periodo || c.periodo === 'nivel' ? 'Pago del primer nivel' : `Pago del ${c.periodo}`)
     : 'Primera mensualidad';
   return (
@@ -48,12 +48,12 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
       <div className="rc27-summary">
         <div className="rc27-summary-heading">
           <h3>{c.nombrePlan || (c.esPagoCompleto ? 'Pago anticipado' : 'Plan mensual')}</h3>
-          <p>{c.meses > 0 ? `Primer nivel · ${c.meses} meses` : dataModalidad.duracion}</p>
+          <p>{c.esMision ? `Beca Misión ${c.nivelMeta} · Ruta completa · ${c.meses} meses` : c.meses > 0 ? `Primer nivel · ${c.meses} meses` : dataModalidad.duracion}</p>
         </div>
         <div className="rc27-total">
-          <span>Total para comenzar</span>
+          <span>{c.esMision ? 'Pago único al inscribirte' : 'Total para comenzar'}</span>
           <strong>Bs. {bs(c.pagoInicial)}</strong>
-          <small>Tu pago inicial · incluye derechos académicos</small>
+          <small>{c.esMision ? 'Incluye derechos académicos' : 'Tu pago inicial · incluye derechos académicos'}</small>
         </div>
         <div className="rc27-detail">
           <h4>Detalle de tu pago</h4>
