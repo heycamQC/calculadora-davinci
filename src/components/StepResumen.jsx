@@ -34,7 +34,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
     try { const u = new URL(String(valor || '').trim()); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; }
   };
   const especial = ['coreano', 'japones'].includes(normalizar(idiomaKey));
-  const beca = especial ? '' : enlaceSeguro(dataIdioma.urlBecaMision);
+  const informacion = enlaceSeguro(dataIdioma.urlMasInformacion);
   const planes = enlaceSeguro(dataIdioma.urlPlanesPago);
   const concepto = c.esPagoCompleto
     ? (!c.periodo || c.periodo === 'nivel' ? 'Pago del primer nivel' : `Pago del ${c.periodo}`)
@@ -105,9 +105,9 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
             {showCupos && <div className="rc27-cupos-frame"><iframe src={cuposUrl} title="Disponibilidad de cupos" loading="lazy" /></div>}
           </div>}
         </div>
-        {(beca || planes) && <div className="rc27-extras">
-          <h3>{especial ? 'Facilidades de pago' : 'Más oportunidades para ti'}</h3>
-          {beca && <a className="rc27-extra rc27-beca" href={beca} target="_blank" rel="noopener noreferrer"><span className="rc27-extra-icon" aria-hidden="true">★</span><span className="rc27-extra-copy"><strong>Beca Misión</strong><small>Conoce sus beneficios y requisitos.</small></span><span aria-hidden="true">↗</span></a>}
+        {(informacion || planes) && <div className="rc27-extras">
+          <h3>Más oportunidades para ti</h3>
+          {informacion && <a className="rc27-extra rc27-pagos" href={informacion} target="_blank" rel="noopener noreferrer"><span className="rc27-extra-icon" aria-hidden="true">ⓘ</span><span className="rc27-extra-copy"><strong>Más información</strong><small>Conoce todos los detalles del curso.</small></span><span aria-hidden="true">↗</span></a>}
           {planes && <a className="rc27-extra rc27-pagos" href={planes} target="_blank" rel="noopener noreferrer"><span className="rc27-extra-icon" aria-hidden="true">▤</span><span className="rc27-extra-copy"><strong>Tu plan de pago</strong><small>{especial ? 'Consulta las facilidades en dos cuotas sin intereses.' : 'Conoce el precio de cada nivel.'}</small></span><span aria-hidden="true">↗</span></a>}
         </div>}
         <button type="button" className="rc27-whatsapp" onClick={onEnviarWhatsApp} disabled={!listo}>{listo ? <><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.5L4 20l.9-3.8a8.5 8.5 0 1 1 15.6-4.5Z" /><path d="M9 8c-.5.2-.8.8-.8 1.5 0 2.4 2.8 5.1 5.2 5.4.7.1 1.4-.3 1.7-.9l-2.1-1.3-.9.8c-1.3-.5-2.3-1.5-2.8-2.8l.7-.9L9 8Z" /></svg>Enviar cotización por WhatsApp</> : 'Selecciona tu horario para continuar'}</button>

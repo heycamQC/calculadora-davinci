@@ -5,7 +5,7 @@ const COLUMNAS = [
   'modalidad_id', 'modalidad_nombre', 'activo', 'duracion', 'formatos',
   'plan_id', 'plan_nombre', 'cuotas_cantidad', 'cuota_monto_regular',
   'en_promocion', 'etiqueta_promo', 'cuota_monto_promo',
-  'motivo_descuento', 'url_beca_mision', 'url_planes_pago'
+  'motivo_descuento', 'url_planes_pago'
 ];
 const texto = valor => String(valor ?? '').trim();
 const normalizar = valor => texto(valor).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -78,9 +78,9 @@ export function transformData(rows, headers) {
       const planNombre = obligatorio(row.plan_nombre, 'plan_nombre');
       if (idiomasPorId.has(id) && idiomasPorId.get(id) !== nombre) throw new Error('Nombre de idioma contradictorio');
       idiomasPorId.set(id, nombre);
-      const idioma = data[nombre] ??= { id, nombre, colorTema, matricula, urlBecaMision: '', urlPlanesPago: '', modalidades: Object.create(null) };
+      const idioma = data[nombre] ??= { id, nombre, colorTema, matricula, urlMasInformacion: '', urlPlanesPago: '', modalidades: Object.create(null) };
       if (idioma.id !== id || idioma.matricula !== matricula || idioma.colorTema.toLowerCase() !== colorTema.toLowerCase()) throw new Error('Datos del idioma contradictorios');
-      combinar(idioma, 'urlBecaMision', enlace(row.url_beca_mision, 'url_beca_mision'));
+      combinar(idioma, 'urlMasInformacion', enlace(row.url_mas_informacion, 'url_mas_informacion'));
       combinar(idioma, 'urlPlanesPago', enlace(row.url_planes_pago, 'url_planes_pago'));
       const mod = idioma.modalidades[modId] ??= { nombre: modNombre, duracion, formatos: [], planes: [] };
       if (mod.nombre !== modNombre || mod.duracion !== duracion) throw new Error('Datos de modalidad contradictorios');
@@ -92,7 +92,7 @@ export function transformData(rows, headers) {
       }
       mod.planes.push({ id: planId, nombre: planNombre, formatosAplica: formatos.join(', '), enPromocion, etiquetaPromo, motivoDescuento, cuotasCantidad, cuotaMontoRegular, cuotaMontoPromo });
     } catch (error) {
-      throw new Error(`Fila de datos ${i + 2}: ${error.message}`, { cause: error });
+      throw new Error(`Fila de datos ${i + 2}: ${error.message}`);
     }
   });
   if (!Object.keys(data).length) throw new Error('No hay tarifas activas válidas');
