@@ -77,7 +77,6 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
             <h3 className="rc27-options-title">Selecciona tu horario</h3>
             {cargando ? <p role="status">Cargando horarios…</p> : error ? <p role="status">No se pudieron cargar los horarios. Intenta nuevamente.</p> : lista.length ? (
               <>
-                <p className="rc27-schedule-note">Elige un horario con disponibilidad para tu formato y modalidad.</p>
                 <div className="rc27-horarios-list">
                   {lista.map((h, i) => {
                     const seleccionado = selections.horario === h.valor && h.libres > 0;
@@ -112,7 +111,6 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
           {planes && <a className="rc27-extra rc27-pagos" href={planes} target="_blank" rel="noopener noreferrer"><span className="rc27-extra-icon" aria-hidden="true">▤</span><span className="rc27-extra-copy"><strong>Tu plan de pago</strong><small>{especial ? 'Consulta las facilidades en dos cuotas sin intereses.' : 'Conoce el precio de cada nivel.'}</small></span><span aria-hidden="true">↗</span></a>}
         </div>}
         <button type="button" className="rc27-whatsapp" onClick={onEnviarWhatsApp} disabled={!listo}>{listo ? <><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.5L4 20l.9-3.8a8.5 8.5 0 1 1 15.6-4.5Z" /><path d="M9 8c-.5.2-.8.8-.8 1.5 0 2.4 2.8 5.1 5.2 5.4.7.1 1.4-.3 1.7-.9l-2.1-1.3-.9.8c-1.3-.5-2.3-1.5-2.8-2.8l.7-.9L9 8Z" /></svg>Enviar cotización por WhatsApp</> : 'Selecciona tu horario para continuar'}</button>
-        <p className="rc27-info">Cotización referencial. Descuentos no acumulables. Tarifas antes de IVA.</p>
       </div>
     </section>
   );
