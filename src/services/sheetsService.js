@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { descargarCsv } from '../utils/descargarCsv.js';
 
 const COLUMNAS = [
   'idioma_id', 'idioma_nombre', 'color', 'matricula',
@@ -119,9 +120,7 @@ export async function fetchPricingData() {
   if (!configuracion) throw new Error('Falta VITE_SHEET_CSV_URL');
   const url = new URL(configuracion);
   url.searchParams.set('t', String(Date.now()));
-  const response = await fetch(url, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Google Sheets respondió HTTP ${response.status}`);
-  const csv = await response.text();
+  const csv = await descargarCsv(url);
   const result = Papa.parse(csv, { header: true, skipEmptyLines: 'greedy', transformHeader: h => texto(h.replace(/^\uFEFF/, '')) });
   if (result.errors.length) throw new Error(`CSV inválido: ${result.errors[0].message}`);
   if (Object.keys(result.meta.renamedHeaders || {}).length) throw new Error('El CSV contiene encabezados duplicados');
