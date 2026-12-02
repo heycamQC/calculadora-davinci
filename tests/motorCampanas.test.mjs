@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaBolivia, resolverCampana } from '../src/utils/motorCampanas.js';
+import { fechaBolivia, resolverCampana, tituloBeneficio } from '../src/utils/motorCampanas.js';
 const plan = Object.freeze({id:'anticipado', formatosAplica:'Presencial / Híbrido, Virtual', cuotaMontoRegular:2100, cuotaMontoPromo:1470, enPromocion:true, etiquetaPromo:'-30%', motivoDescuento:'Descuento habitual'});
 const idioma = Object.freeze({id:'ingles', matricula:350});
 const modalidad = {nombre:'Estándar', planes:[plan]};
@@ -26,3 +26,9 @@ test('igual prioridad gana especificidad',()=>assert.equal(resolver([c,{...c,id:
 test('empate contradictorio devuelve habitual',()=>assert.equal(resolver([c,{...c,id:'otra',precioPromocional:1260,etiquetaPromo:'-40%'}]).campana,null));
 test('campaña inválida no impide otra válida',()=>assert.equal(resolver([c,{...c,id:'mala',prioridad:100,precioPromocional:-1}]).campana.id,'navidad'));
 test('no muta tarifas ni acumula campañas',()=>{resolver([{...c,precioPromocional:1260,etiquetaPromo:'-40%',matriculaPromocional:100}]);assert.equal(plan.cuotaMontoPromo,1470);assert.equal(idioma.matricula,350);});
+test('etiqueta de texto conserva importe habitual',()=>{const r=resolver([{...c,etiquetaPromo:'Oferta navideña'}]);assert.equal(r.plan.etiquetaPromo,'Oferta navideña');assert.equal(r.plan.cuotaMontoPromo,1470);assert.ok(r.campana);});
+test('etiqueta de texto con precio especial',()=>{const r=resolver([{...c,etiquetaPromo:'Precio especial',precioPromocional:1480}]);assert.equal(r.plan.etiquetaPromo,'Precio especial');assert.equal(r.plan.cuotaMontoPromo,1480);});
+test('etiqueta textual sin descuento monetario',()=>{const r=resolver([{...c,etiquetaPromo:'Oferta navideña',precioPromocional:2100}]);assert.equal(r.plan.enPromocion,false);assert.equal(r.plan.etiquetaPromo,'Oferta navideña');});
+test('porcentaje mal formado o contradictorio sigue rechazado',()=>{for(const etiquetaPromo of ['50%','Oferta 50%','50 por ciento','30','-30.123%']) assert.equal(resolver([{...c,etiquetaPromo}]).campana,null);});
+test('etiqueta vacía sin cambio conserva porcentaje habitual',()=>assert.equal(resolver([{...c,etiquetaPromo:''}]).plan.etiquetaPromo,'-30%'));
+test('título visual distingue texto de porcentaje',()=>{assert.equal(tituloBeneficio('Oferta navideña'),'Oferta navideña');assert.equal(tituloBeneficio('-29,5%'),'29,5% de descuento');assert.equal(tituloBeneficio('-30%',true),'30% de descuento en el curso');});

@@ -97,7 +97,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
         <div className="rc27-detail">
           <h4>Detalle de tu pago</h4>
           <div className="rc27-row">
-            <span>Derechos académicos<small>Pago único</small></span>
+            <span>Derechos académicos<small>Pago único</small>{c.campana?.descuentoMatricula && <small>Tarifa habitual: <s>Bs. {bs(c.campana.matriculaHabitual)}</s></small>}</span>
             <b>Bs. {bs(c.derechosAcademicos)}</b>
           </div>
           <div className="rc27-row">
@@ -106,7 +106,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
               {c.esPromo && c.etiquetaPromo && <small className="rc27-inline-discount">{c.etiquetaPromo}</small>}
             </span>
           </div>
-          {c.esPromo && c.etiquetaPromo && <p className="rc27-benefit-line">{c.motivoDescuento}</p>}
+          {(c.campana || (c.esPromo && c.etiquetaPromo)) && <p className="rc27-benefit-line">{c.campana && !c.esPromo && c.etiquetaPromo && <><b>{c.etiquetaPromo}</b>{' · '}</>}{c.campana?.motivo || c.motivoDescuento}</p>}
         </div>
         {(c.esPagoCompleto || c.cuotasRestantes > 0) && <p className="rc27-next">
           {c.esPagoCompleto ? (c.meses > 0 ? `Incluye los ${c.meses} meses de formación.` : 'Pago completo del primer nivel.') : `Después, ${c.cuotasRestantes} ${c.cuotasRestantes === 1 ? 'pago mensual' : 'pagos mensuales'} de Bs. ${bs(c.precioFinal)}.`}

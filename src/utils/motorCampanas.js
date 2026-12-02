@@ -12,9 +12,15 @@ export function fechaBolivia(ahora = new Date()) {
   return `${obtener('year')}-${obtener('month')}-${obtener('day')}`;
 }
 
-function porcentajeEtiqueta(etiqueta) {
+export function porcentajeEtiqueta(etiqueta) {
   const m = /^[-−]?\s*(\d+(?:[.,]\d{1,2})?)\s*%$/.exec(texto(etiqueta));
   return m ? Number(m[1].replace(',', '.')) : null;
+}
+// El texto comercial se presenta literalmente; un porcentaje sigue validándose.
+export function tituloBeneficio(etiqueta, descuentoMatricula = false) {
+  const valor = texto(etiqueta);
+  if (!valor) return '';
+  return porcentajeEtiqueta(valor) === null ? valor : `${valor.replace(/^[-−]\s*/, '')} de descuento${descuentoMatricula ? ' en el curso' : ''}`;
 }
 function coincide(c, contexto) {
   return [['idiomaId', 'idiomaId'], ['modalidadId', 'modalidadId'], ['formato', 'formato'], ['planId', 'planId']]
@@ -36,10 +42,14 @@ function aplicar(c, plan, idioma) {
   if (etiquetaExplicita) {
     const porcentaje = porcentajeEtiqueta(etiquetaExplicita);
     // Tolerancia para redondeos comerciales existentes (ej. 29,74% anunciado como 30%).
-    if (porcentaje === null || porcentaje > 100 || Math.abs(porcentaje - descuento) > 0.5 || (precio === regular && porcentaje > 0)) throw new Error('Etiqueta incompatible con el precio del curso');
+    if (porcentaje !== null) {
+      if (porcentaje > 100 || Math.abs(porcentaje - descuento) > 0.5 || (precio === regular && porcentaje > 0)) throw new Error('Etiqueta incompatible con el precio del curso');
+    } else if (/%|por\s+ciento/i.test(etiquetaExplicita) || /^[-+−]?\s*\d+(?:[.,]\d+)?$/.test(etiquetaExplicita)) {
+      throw new Error('Etiqueta porcentual inválida');
+    }
   }
   if (precio < regular && !etiqueta) etiqueta = `-${redondear(descuento)}%`;
-  if (precio === regular) etiqueta = '';
+  if (precio === regular && (!etiquetaExplicita || porcentajeEtiqueta(etiquetaExplicita) !== null)) etiqueta = '';
   const motivo = texto(c.motivoDescuento) || (c.precioPromocional != null && precio !== habitual ? `Promoción especial de ${c.nombre}` : texto(plan.motivoDescuento)) || `Promoción especial de ${c.nombre}`;
   return {
     plan: { ...plan, enPromocion: precio < regular, cuotaMontoPromo: precio < regular ? precio : 0,
