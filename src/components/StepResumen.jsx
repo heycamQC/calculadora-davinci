@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './ResumenCupos2027.css';
 import { crearUrlWidget } from '../services/cuposService';
 import { clave, horarioDisponible, indicadorCupos } from '../utils/filtrosCupos';
@@ -17,6 +17,43 @@ const separarHorario = valor => {
     dias: texto.replace(match[0], '').trim().replace(/[,·–-]+$/, '').trim()
   };
 };
+
+// El evento load confirma la navegación del iframe, no la carga de su CSV.
+// Mantener la recuperación disponible incluso después de ese evento.
+function WidgetCupos({ url }) {
+  const [intento, setIntento] = useState(0);
+  return <>
+    <WidgetCuposFrame key={intento} url={url} />
+    <div className="rc27-widget-actions">
+      <button type="button" title="Reintentar carga" aria-label="Reintentar carga" onClick={() => setIntento(n => n + 1)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.2 8a8 8 0 0 1 13.3-2L20 12M4 12l1.5 6a8 8 0 0 0 13.3-2" /></svg>
+      </button>
+      <a href={url} target="_blank" rel="noopener noreferrer" title="Abrir en otra pestaña" aria-label="Abrir en otra pestaña">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M13 5h6v6M19 5l-9 9M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></svg>
+      </a>
+    </div>
+  </>;
+}
+
+function WidgetCuposFrame({ url }) {
+  const [estado, setEstado] = useState('cargando');
+  useEffect(() => {
+    if (estado !== 'cargando') return;
+    const timer = window.setTimeout(() => setEstado('lento'), 10000);
+    return () => window.clearTimeout(timer);
+  }, [estado]);
+  return <>
+    {estado !== 'abierto' && <p className="rc27-widget-status" role="status">
+      {estado === 'cargando' ? 'Cargando disponibilidad de cupos…' :
+        estado === 'lento' ? 'La consulta está tardando más de lo habitual. Puedes reintentar o abrirla en otra pestaña.' :
+        'No se pudo abrir la consulta. Puedes reintentar o abrirla en otra pestaña.'}
+    </p>}
+    <div className="rc27-cupos-frame">
+      <iframe src={url} title="Disponibilidad de cupos" loading="eager"
+        onLoad={() => setEstado('abierto')} onError={() => setEstado('error')} />
+    </div>
+  </>;
+}
 
 export default function StepResumen({ dataIdioma, dataModalidad, selections,
   cotizacion, isWhatsAppReady, cupos, listaHorarios, onSelectHorario, onEnviarWhatsApp, onConsultarAsesor }) {
@@ -105,7 +142,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
             <button type="button" className="rc27-cupos-button" aria-expanded={showCupos} onClick={() => setShowCupos(v => !v)}>
               <span>Consultar disponibilidad de cupos</span><span aria-hidden="true">{showCupos ? '▲' : '▼'}</span>
             </button>
-            {showCupos && <div className="rc27-cupos-frame"><iframe src={cuposUrl} title="Disponibilidad de cupos" loading="lazy" /></div>}
+            {showCupos && <WidgetCupos key={cuposUrl} url={cuposUrl} />}
           </div>}
         </div>
         {(informacion || planes) && <div className="rc27-extras">

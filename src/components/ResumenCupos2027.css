@@ -76,8 +76,29 @@
 
 /* 3. Widget: sin escala heredada */
 .rc27-summary .rc27-cupos-button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--rc-line); border-radius: 10px; background: #fff; color: var(--rc-ink); font-size: .78rem; font-weight: 600; text-align: left; cursor: pointer; }
-.rc27-cupos-frame { margin-top: 8px; width: 100%; height: 420px; border: 1px solid var(--rc-line); border-radius: 10px; overflow: hidden; }
-.rc27-cupos-frame iframe { display: block; width: 100%; height: 100%; border: 0; transform: none; position: static; }
+.rc27-cupos { min-width: 0; }
+
+.rc27-summary .rc27-cupos-frame {
+  margin-top: 8px;
+  width: 100%;
+  height: 420px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--rc-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.rc27-summary .rc27-cupos-frame iframe {
+  display: block;
+  width: 100%;
+  height: 120%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transform: none;
+  position: static;
+}
 
 /* 4. Enlaces informativos y contacto */
 .rc27-extras { display: grid; gap: 8px; }
@@ -105,3 +126,11 @@
 /* F12.04.1: contacto alternativo sin habilitar horarios completos. */
 .rc27-summary .rc27-asesor { width: 100%; padding: 6px 4px; border: 0; background: transparent; color: var(--rc-ink); text-align: center; font-size: .75rem; line-height: 1.5; text-decoration: underline; cursor: pointer; }
 .rc27-summary .rc27-asesor:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 2px; }
+
+/* F12.05: recuperación del widget sin modificar sus colores ni sus sillas. */
+.rc27-widget-status { margin: 8px 0 0; padding: 9px 11px; border: 1px solid var(--rc-line); border-radius: 8px; background: #fff; color: var(--rc-muted); font-size: .75rem; line-height: 1.5; }
+.rc27-widget-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; }
+.rc27-summary .rc27-widget-actions :is(button, a) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; margin: 0; padding: 0; background: transparent; border: 1px solid var(--rc-line); border-radius: 8px; color: var(--rc-muted); text-decoration: none; cursor: pointer; }
+.rc27-summary .rc27-widget-actions :is(button, a):hover { background: #fff; color: var(--rc-ink); border-color: var(--rc-accent); }
+.rc27-widget-actions svg { display: block; flex-shrink: 0; pointer-events: none; }
+.rc27-widget-actions button:focus-visible, .rc27-widget-actions a:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 3px; }
