@@ -3,6 +3,12 @@ import { fetchCupos } from '../services/cuposService';
 const inicial = { horarios: [], cargando: true, error: null };
 export function useHorarios(activo) {
   const [estado, setEstado] = useState(inicial);
+  const [activoAnterior, setActivoAnterior] = useState(activo);
+  // Reiniciar en el mismo render de la transición, antes de mostrar datos viejos.
+  if (activo !== activoAnterior) {
+    setActivoAnterior(activo);
+    setEstado(inicial);
+  }
   useEffect(() => {
     if (!activo) return;
     const controller = new AbortController();
@@ -13,5 +19,5 @@ export function useHorarios(activo) {
     });
     return () => controller.abort();
   }, [activo]);
-  return estado;
+  return activo && activo === activoAnterior ? estado : inicial;
 }

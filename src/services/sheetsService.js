@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { descargarCsv } from '../utils/descargarCsv.js';
 
 const COLUMNAS = [
   'idioma_id', 'idioma_nombre', 'color', 'matricula',
@@ -33,11 +34,18 @@ function enlace(valor, campo) {
     const url = new URL(v);
     if (url.protocol === 'https:' || url.protocol === 'http:') return v;
   } catch { /* El enlace no es válido. */ }
-  throw new Error(`${campo}: enlace HTTP(S) inválido`);
+  console.warn(`[Tarifas] ${campo}: enlace HTTP(S) inválido; se ignora.`);
+  return '';
 }
-function combinar(obj, campo, valor) {
-  if (!valor) return;
-  if (obj[campo] && obj[campo] !== valor) throw new Error(`${campo}: valores contradictorios`);
+// Los enlaces son complementarios: nunca deben bloquear las tarifas.
+function combinarEnlace(obj, campo, valor, conflictos) {
+  if (!valor || conflictos.has(campo)) return;
+  if (obj[campo] && obj[campo] !== valor) {
+    console.warn(`[Tarifas] ${obj.nombre}: ${campo} contiene enlaces distintos; se oculta el botón.`);
+    obj[campo] = '';
+    conflictos.add(campo);
+    return;
+  }
   obj[campo] = valor;
 }
 
@@ -48,6 +56,7 @@ export function transformData(rows, headers) {
   const data = Object.create(null);
   const idiomasPorId = new Map();
   const clavesPlanes = new Set();
+  const conflictosPorIdioma = new Map();
   rows.forEach((row, i) => {
     try {
       if (!booleano(row.activo, 'activo')) return;
@@ -84,8 +93,10 @@ export function transformData(rows, headers) {
       idiomasPorId.set(id, nombre);
       const idioma = data[nombre] ??= { id, nombre, colorTema, matricula, urlMasInformacion: '', urlPlanesPago: '', modalidades: Object.create(null) };
       if (idioma.id !== id || idioma.matricula !== matricula || idioma.colorTema.toLowerCase() !== colorTema.toLowerCase()) throw new Error('Datos del idioma contradictorios');
-      combinar(idioma, 'urlMasInformacion', enlace(row.url_mas_informacion, 'url_mas_informacion'));
-      combinar(idioma, 'urlPlanesPago', enlace(row.url_planes_pago, 'url_planes_pago'));
+      if (!conflictosPorIdioma.has(id)) conflictosPorIdioma.set(id, new Set());
+      const conflictos = conflictosPorIdioma.get(id);
+      combinarEnlace(idioma, 'urlMasInformacion', enlace(row.url_mas_informacion, 'url_mas_informacion'), conflictos);
+      combinarEnlace(idioma, 'urlPlanesPago', enlace(row.url_planes_pago, 'url_planes_pago'), conflictos);
       const mod = idioma.modalidades[modId] ??= { nombre: modNombre, duracion, formatos: [], planes: [] };
       if (mod.nombre !== modNombre || mod.duracion !== duracion) throw new Error('Datos de modalidad contradictorios');
       for (const formato of formatos) {
@@ -96,7 +107,7 @@ export function transformData(rows, headers) {
       }
       mod.planes.push({ id: planId, nombre: planNombre, nivelMeta, duracionPlanMeses, formatosAplica: formatos.join(', '), enPromocion, etiquetaPromo, motivoDescuento, cuotasCantidad, cuotaMontoRegular, cuotaMontoPromo });
     } catch (error) {
-      throw new Error(`Fila de datos ${i + 2}: ${error.message}`);
+      throw new Error(`Fila de datos ${i + 2}: ${error.message}`, { cause: error });
     }
   });
   if (!Object.keys(data).length) throw new Error('No hay tarifas activas válidas');
@@ -109,9 +120,7 @@ export async function fetchPricingData() {
   if (!configuracion) throw new Error('Falta VITE_SHEET_CSV_URL');
   const url = new URL(configuracion);
   url.searchParams.set('t', String(Date.now()));
-  const response = await fetch(url, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Google Sheets respondió HTTP ${response.status}`);
-  const csv = await response.text();
+  const csv = await descargarCsv(url);
   const result = Papa.parse(csv, { header: true, skipEmptyLines: 'greedy', transformHeader: h => texto(h.replace(/^\uFEFF/, '')) });
   if (result.errors.length) throw new Error(`CSV inválido: ${result.errors[0].message}`);
   if (Object.keys(result.meta.renamedHeaders || {}).length) throw new Error('El CSV contiene encabezados duplicados');

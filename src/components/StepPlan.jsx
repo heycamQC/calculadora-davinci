@@ -1,4 +1,5 @@
 import './Davinci2027.css';
+import { tituloBeneficio } from '../utils/motorCampanas';
 
 export default function StepPlan({ dataIdioma, dataModalidad, selectedFormato,
   selectedPlan, onSelectPlan, calcularCotizacion }) {
@@ -31,7 +32,9 @@ export default function StepPlan({ dataIdioma, dataModalidad, selectedFormato,
                 <span className="dv27-radio" aria-hidden="true">{seleccionado ? '✓' : ''}</span>
               </span>
               <span className="dv27-description">{mision ? `Un solo pago por toda tu ruta formativa de ${meses} meses.` : completo ? (Number.isFinite(meses) ? `Un solo pago por los ${meses} meses del primer nivel.` : 'Un solo pago por el primer nivel.') : `Realiza tus pagos mes a mes${duracion}.`}</span>
-              {c.esPromo && c.etiquetaPromo && <span className="dv27-benefit"><b>{c.etiquetaPromo.replace(/^[-−]/, '')} de descuento</b><small>{c.motivoDescuento || 'Beneficio aplicado'}</small></span>}
+              {c.esPromo && c.etiquetaPromo && <span className="dv27-benefit"><b>{tituloBeneficio(c.etiquetaPromo, c.campana?.descuentoMatricula)}</b><small>{c.campana?.descuentoMatricula ? 'Beneficio sobre el curso' : c.motivoDescuento || 'Beneficio aplicado'}</small></span>}
+              {c.campana?.descuentoMatricula && <span className="dv27-benefit"><b>{!c.esPromo && c.etiquetaPromo ? tituloBeneficio(c.etiquetaPromo) : 'Beneficio en derechos académicos'}</b><small>{c.campana.motivo}</small></span>}
+              {c.campana && !c.esPromo && !c.campana.descuentoMatricula && <span className="dv27-benefit"><b>{tituloBeneficio(c.etiquetaPromo) || c.campana.nombre}</b><small>{c.campana.motivo}</small></span>}
             </button>
           );
         })}
