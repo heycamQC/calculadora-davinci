@@ -34,6 +34,7 @@ function App() {
     handlePrev,
     isNextDisabled,
     enviarWhatsApp,
+    consultarAsesor,
   } = usePricingCalculator();
 
   if (isLoading) {
@@ -113,6 +114,7 @@ function App() {
             listaHorarios={listaHorarios}
             onSelectHorario={handleSelectHorario}
             onEnviarWhatsApp={enviarWhatsApp}
+            onConsultarAsesor={consultarAsesor}
           />
         )}
 

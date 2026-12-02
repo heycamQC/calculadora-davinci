@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './ResumenCupos2027.css';
 import { crearUrlWidget } from '../services/cuposService';
-import { clave, horarioDisponible } from '../utils/filtrosCupos';
+import { clave, horarioDisponible, indicadorCupos } from '../utils/filtrosCupos';
 
 import { normalizar } from './temaIdioma';
 
@@ -19,7 +19,7 @@ const separarHorario = valor => {
 };
 
 export default function StepResumen({ dataIdioma, dataModalidad, selections,
-  cotizacion, isWhatsAppReady, cupos, listaHorarios, onSelectHorario, onEnviarWhatsApp }) {
+  cotizacion, isWhatsAppReady, cupos, listaHorarios, onSelectHorario, onEnviarWhatsApp, onConsultarAsesor }) {
   const [showCupos, setShowCupos] = useState(false);
   const { cargando, error } = cupos;
   if (!dataIdioma || !dataModalidad || !selections.plan || !cotizacion) return null;
@@ -30,6 +30,8 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
   const lista = listaHorarios;
   const seleccionValida = !cargando && !error && horarioDisponible(lista, selections.horario);
   const listo = isWhatsAppReady && seleccionValida;
+  const hayHorarioDisponible = !cargando && !error && lista.some(h => horarioDisponible(lista, h.valor));
+  const contactoPrincipal = !hayHorarioDisponible;
   const enlaceSeguro = valor => {
     try { const u = new URL(String(valor || '').trim()); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; }
   };
@@ -81,6 +83,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
                   {lista.map((h, i) => {
                     const seleccionado = selections.horario === h.valor && h.libres > 0;
                     const { horas, dias } = separarHorario(h.horario);
+                    const indicador = indicadorCupos(h);
                     return <button key={`${h.valor}-${i}`} type="button"
                       disabled={!horarioDisponible(lista, h.valor)}
                       aria-pressed={seleccionado}
@@ -88,7 +91,7 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
                       onClick={() => onSelectHorario(h.valor)}>
                       <span className="rc27-horario-text"><b>{horas}</b>
                         {dias && <small>{dias}</small>}
-                        {(h.libres === null || h.libres === 0) && <small className="rc27-completo">{h.libres === null ? 'Disponibilidad por confirmar' : 'Grupo completo'}</small>}
+                        <small className={`rc27-disponibilidad rc27-disponibilidad-${indicador.estado}`}>{indicador.texto}</small>
                       </span>
                       <span className="rc27-radio" aria-hidden="true">{seleccionado ? '✓' : ''}</span>
                     </button>;
@@ -110,7 +113,8 @@ export default function StepResumen({ dataIdioma, dataModalidad, selections,
           {informacion && <a className="rc27-extra rc27-pagos" href={informacion} target="_blank" rel="noopener noreferrer"><span className="rc27-extra-icon" aria-hidden="true">ⓘ</span><span className="rc27-extra-copy"><strong>Más información</strong><small>Conoce todos los detalles del curso.</small></span><span aria-hidden="true">↗</span></a>}
           {planes && <a className="rc27-extra rc27-pagos" href={planes} target="_blank" rel="noopener noreferrer"><span className="rc27-extra-icon" aria-hidden="true">▤</span><span className="rc27-extra-copy"><strong>Tu plan de pago</strong><small>{especial ? 'Consulta las facilidades en dos cuotas sin intereses.' : 'Conoce el precio de cada nivel.'}</small></span><span aria-hidden="true">↗</span></a>}
         </div>}
-        <button type="button" className="rc27-whatsapp" onClick={onEnviarWhatsApp} disabled={!listo}>{listo ? <><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.5L4 20l.9-3.8a8.5 8.5 0 1 1 15.6-4.5Z" /><path d="M9 8c-.5.2-.8.8-.8 1.5 0 2.4 2.8 5.1 5.2 5.4.7.1 1.4-.3 1.7-.9l-2.1-1.3-.9.8c-1.3-.5-2.3-1.5-2.8-2.8l.7-.9L9 8Z" /></svg>Enviar cotización por WhatsApp</> : 'Selecciona tu horario para continuar'}</button>
+        <button type="button" className="rc27-whatsapp" onClick={contactoPrincipal ? onConsultarAsesor : onEnviarWhatsApp} disabled={!contactoPrincipal && !listo}>{(listo || contactoPrincipal) ? <><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.5L4 20l.9-3.8a8.5 8.5 0 1 1 15.6-4.5Z" /><path d="M9 8c-.5.2-.8.8-.8 1.5 0 2.4 2.8 5.1 5.2 5.4.7.1 1.4-.3 1.7-.9l-2.1-1.3-.9.8c-1.3-.5-2.3-1.5-2.8-2.8l.7-.9L9 8Z" /></svg>{contactoPrincipal ? 'Consultar con un asesor' : 'Enviar cotización por WhatsApp'}</> : 'Selecciona tu horario para continuar'}</button>
+        {contactoPrincipal ? <p className="rc27-info">Consulta con un asesor sobre nuevos grupos y otros horarios.</p> : <button type="button" className="rc27-asesor" onClick={onConsultarAsesor}>¿Ningún horario se adapta a ti? Consulta con un asesor.</button>}
       </div>
     </section>
   );

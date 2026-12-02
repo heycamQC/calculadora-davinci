@@ -50,23 +50,42 @@ export function crearCotizacion(plan, idioma, modalidad, formato) {
 
 // El mensaje no incluye inversión total ni ahorro acumulado.
 export function crearMensajeWhatsApp(c, idioma, modalidad, formato, horario) {
-  if (!c || !idioma || !modalidad || !texto(formato) || !texto(horario)) return '';
+  if (!texto(horario)) return '';
+  return crearMensajeContacto(c, idioma, modalidad, formato, horario, '');
+}
+
+export function motivoConsulta(cupos, lista) {
+  if (cupos.cargando) return 'Quisiera consultar los horarios y su disponibilidad.';
+  if (cupos.error) return 'No pude consultar la disponibilidad. ¿Podrían ayudarme?';
+  if (!lista.length) return 'No veo horarios publicados para esta opción. ¿Hay próximos grupos?';
+  if (lista.every(h => h.libres === 0)) return 'Los grupos publicados están completos. Quisiera consultar nuevas aperturas u otros horarios.';
+  if (!lista.some(h => horarioDisponible(lista, h.valor))) return 'La disponibilidad está por confirmar. Quisiera consultar horarios y cupos.';
+  return 'Quisiera consultar otros horarios o alternativas de inscripción.';
+}
+
+export function crearMensajeAsesor(c, idioma, modalidad, formato, motivo) {
+  return crearMensajeContacto(c, idioma, modalidad, formato, '', texto(motivo) || 'Quisiera consultar otras opciones de inscripción.');
+}
+
+function crearMensajeContacto(c, idioma, modalidad, formato, horario, motivo) {
+  if (!c || !idioma || !modalidad || !texto(formato)) return '';
   const beneficio = [c.etiquetaPromo, c.motivoDescuento].filter(Boolean).join(' - ');
   return [
-    '¡Hola! Quiero cotizar mi inscripción en Da Vinci Educativo:', '',
+    motivo ? '¡Hola! Estoy interesado en estudiar en Da Vinci Educativo:' : '¡Hola! Quiero cotizar mi inscripción en Da Vinci Educativo:', '',
     `*IDIOMA:* ${idioma.nombre}`,
     `*MODALIDAD:* ${modalidad.nombre}`,
     `*FORMATO:* ${formato}`,
     `*PLAN:* ${c.nombrePlan}`,
     ...(c.esMision ? [`*BECA MISIÓN:* ${c.nivelMeta} · Ruta completa`] : []),
     `*DURACIÓN:* ${c.esMision ? `${c.meses} meses (ruta completa)` : modalidad.duracion}`,
-    `*HORARIO:* ${horario}`, '', '*DETALLE DE PAGO:*',
+    `*HORARIO:* ${motivo ? 'Por confirmar con un asesor' : horario}`, '', '*DETALLE DE PAGO:*',
     ...(c.esPromo && beneficio ? [`*BENEFICIO:* ${beneficio}`] : []),
     `- Derechos académicos (pago único): Bs. ${c.derechosAcademicos}`,
     `- ${c.esMision ? 'Pago de la ruta completa' : c.esPagoCompleto ? 'Pago del nivel completo' : 'Primera mensualidad'}: Bs. ${c.precioFinal}`,
     ...(c.cuotasRestantes > 0 ? [`- Siguientes ${c.cuotasRestantes} mensualidades: Bs. ${c.precioFinal} / mes`] : []),
     '', `*${c.esMision ? "PAGO ÚNICO AL INSCRIBIRTE" : "TOTAL PARA COMENZAR"}:* Bs. ${c.pagoInicial}`,
-    ...(c.esPagoCompleto ? [`Incluye los ${c.meses} meses de formación.`] : [])
+    ...(c.esPagoCompleto ? [`Incluye los ${c.meses} meses de formación.`] : []),
+    ...(motivo ? ['', motivo] : [])
   ].join('\n');
 }
 
@@ -161,19 +180,27 @@ export function usePricingCalculator() {
 
   // La disponibilidad se valida también en la acción de envío.
   const isWhatsAppReady = Boolean(step === PASO_FINAL && cotizacion && formatoValido && seleccionValida);
-  function enviarWhatsApp() {
-    if (!isWhatsAppReady) return;
+  function abrirWhatsApp(mensaje) {
+    if (!mensaje) return;
     const telefono = texto(import.meta.env.VITE_WHATSAPP_PHONE) || '59169782201';
     if (!/^\d{7,15}$/.test(telefono)) {
       console.error('Número de WhatsApp inválido.');
       return;
     }
-    const mensaje = crearMensajeWhatsApp(cotizacion, dataIdioma, dataModalidad, selections.formato, selections.horario);
     window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function enviarWhatsApp() {
+    if (!isWhatsAppReady) return;
+    abrirWhatsApp(crearMensajeWhatsApp(cotizacion, dataIdioma, dataModalidad, selections.formato, selections.horario));
+  }
+  function consultarAsesor() {
+    if (step !== PASO_FINAL || !cotizacion || !formatoValido) return;
+    abrirWhatsApp(crearMensajeAsesor(cotizacion, dataIdioma, dataModalidad, selections.formato, motivoConsulta(cupos, listaHorarios)));
   }
 
   return { pricingData, isLoading, error, step, selections, dataIdioma, dataModalidad,
     calcularCotizacion, cotizacion, isWhatsAppReady, cupos, listaHorarios, handleSelectIdioma, handleSelectModalidad,
     handleSelectFormato, handleSelectPlan, handleSelectHorario, handleNext, handlePrev,
-    isNextDisabled, enviarWhatsApp };
+    isNextDisabled, enviarWhatsApp, consultarAsesor };
 }
