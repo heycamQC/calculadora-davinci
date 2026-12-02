@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {transformarConfiguracion as transformar, fetchConfiguracion} from '../src/services/configuracionService.js';
+const headers=['clave','valor','descripcion'];
+const datos={prueba_nivel_activa:'TRUE',prueba_nivel_precio:'40',prueba_nivel_url:'https://calendly.com/davincieducativo/prueba-de-nivel',prueba_nivel_titulo:'¿Ya tienes base?',prueba_nivel_descripcion:'Agenda tu prueba de nivel'};
+const filas=(c={})=>Object.entries({...datos,...c}).map(([clave,valor])=>({clave,valor,descripcion:''}));
+test('configuración válida',()=>assert.deepEqual(transformar(filas(),headers),{titulo:datos.prueba_nivel_titulo,descripcion:datos.prueba_nivel_descripcion,precio:40,url:datos.prueba_nivel_url}));
+test('desactivada',()=>assert.equal(transformar(filas({prueba_nivel_activa:'FALSE'}),headers),null));
+test('precio actualizado y decimal',()=>assert.equal(transformar(filas({prueba_nivel_precio:'45,50'}),headers).precio,45.5));
+test('precio cero explícito',()=>assert.equal(transformar(filas({prueba_nivel_precio:'0'}),headers).precio,0));
+test('precio inválido',()=>{for(const v of ['','-1','abc']) assert.equal(transformar(filas({prueba_nivel_precio:v}),headers),null)});
+test('enlace inválido',()=>{for(const v of ['javascript:alert(1)','http://calendly.com/test','https://calendly.com.evil.com/test','https://calendly.com/']) assert.equal(transformar(filas({prueba_nivel_url:v}),headers),null)});
+test('encabezado faltante',()=>assert.equal(transformar(filas(),['clave','valor']),null));
+test('clave duplicada',()=>assert.equal(transformar([...filas(),filas()[0]],headers),null));
+test('texto vacío',()=>assert.equal(transformar(filas({prueba_nivel_titulo:''}),headers),null));
+test('sin URL',async()=>assert.equal(await fetchConfiguracion({url:''}),null));
+test('error HTTP',async()=>assert.equal(await fetchConfiguracion({url:'https://example.com',fetcher:async()=>({ok:false,status:500}),advertir:()=>{}}),null));
+test('lectura CSV con parser inyectado',async()=>assert.equal((await fetchConfiguracion({url:'https://example.com',fetcher:async()=>({ok:true,text:async()=> 'csv'}),parser:{parse:()=>({data:filas(),meta:{fields:headers},errors:[]})}})).precio,40));
